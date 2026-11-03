@@ -1,5 +1,7 @@
 #include "ProtonResolver.h"
 
+#include "InstallDetector.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -151,4 +153,18 @@ ProtonResolver::Result ProtonResolver::resolve() const
         log += QStringLiteral("; skipped %1 — runtime not installed").arg(skipped.join(", "));
 
     return Result{Status::Resolved, bestUsable->path, log, {}, {}};
+}
+
+QString ProtonResolver::usableSavedProton(const QString &savedPath, const QString &prefixPath)
+{
+    // umu refuses any PROTONPATH without a toolmanifest.vdf, so test for the same thing.
+    const auto isProton = [](const QString &dir) {
+        return !dir.isEmpty() && QFile::exists(dir + "/toolmanifest.vdf");
+    };
+
+    if (isProton(savedPath))
+        return savedPath;
+
+    const QString fromPrefix = InstallDetector::faugusProtonPath(prefixPath, QString());
+    return isProton(fromPrefix) ? fromPrefix : QString();
 }

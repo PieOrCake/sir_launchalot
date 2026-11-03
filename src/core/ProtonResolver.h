@@ -37,6 +37,11 @@ public:
 
     Result resolve() const;
 
+    // Checks a saved Proton before launch. Returns it if it is still installed,
+    // otherwise the Proton the prefix last ran on (Proton records this in the
+    // prefix's config_info), otherwise empty, which means "auto".
+    static QString usableSavedProton(const QString &savedPath, const QString &prefixPath);
+
     // Maps a Proton toolmanifest require_tool_appid to its umu runtime folder
     // name. Returns an empty string for unknown appids.
     static QString runtimeFolderForAppId(const QString &appId);

@@ -749,9 +749,20 @@ QStringList ProcessManager::buildLaunchArgs(const QString &exePath,
 
 QString ProcessManager::effectiveProtonPath(const QString &accountId)
 {
-    // An explicit user choice is always honoured as-is.
-    if (!m_protonPath.isEmpty() && m_protonPath != QStringLiteral("GE-Proton"))
-        return m_protonPath;
+    // A saved Proton is honoured for as long as it is still installed.
+    if (!m_protonPath.isEmpty() && m_protonPath != QStringLiteral("GE-Proton")) {
+        const QString usable = ProtonResolver::usableSavedProton(m_protonPath, m_accounts->basePrefix());
+        if (usable == m_protonPath)
+            return m_protonPath;
+
+        emit instanceOutput(accountId, QString("Saved Proton is no longer installed: %1\n"
+                                               "Switching to: %2\n")
+                                           .arg(m_protonPath, usable.isEmpty() ? "auto" : usable));
+        m_protonPath = usable;
+        m_accounts->setProtonPath(usable);
+        if (!usable.isEmpty())
+            return usable;
+    }
 
     // "Auto": pick the newest installed Proton whose Steam runtime is present.
     const ProtonResolver::Result res = ProtonResolver::forHost().resolve();

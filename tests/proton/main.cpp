@@ -106,6 +106,34 @@ int main(int argc, char **argv)
               "newest is skipped when its runtime is not installed");
     }
 
+    // The saved Proton can vanish, e.g. when Faugus replaces its runner. A launch
+    // must then follow what the prefix last ran on, or fall back to auto.
+    {
+        QTemporaryDir t5;
+        const QString p = t5.path() + "/p", prefix = t5.path() + "/prefix";
+        const QString gone = p + "/Proton-GE Latest", current = p + "/UMU-Proton-10.0-4";
+        makeProton(p, "UMU-Proton-10.0-4", "1628350");
+        write(prefix + "/config_info",
+              "UMU-Proton-10.0-4\n" + current + "/files/share/fonts/\n");
+
+        out << "\n[saved Proton]\n";
+        check(ProtonResolver::usableSavedProton(current, prefix) == current,
+              "a saved Proton that still exists is kept");
+        check(ProtonResolver::usableSavedProton(gone, prefix) == current,
+              "a removed Proton follows the prefix's current one");
+
+        QDir().mkpath(p + "/Hollow");
+        check(ProtonResolver::usableSavedProton(p + "/Hollow", prefix) == current,
+              "a folder with no toolmanifest.vdf does not count as a Proton");
+
+        const QString stalePrefix = t5.path() + "/stale";
+        write(stalePrefix + "/config_info", "X\n" + gone + "/files/share/fonts/\n");
+        check(ProtonResolver::usableSavedProton(gone, stalePrefix).isEmpty(),
+              "nothing usable gives empty, which means auto");
+        check(ProtonResolver::usableSavedProton(gone, t5.path() + "/nope").isEmpty(),
+              "a prefix with no config_info gives empty");
+    }
+
     out << QString("\n%1 passed, %2 failed\n").arg(g_pass).arg(g_fail);
     out.flush();
     return g_fail;
