@@ -142,6 +142,21 @@ MainWindow::MainWindow(bool devMode, QWidget *parent)
             });
     connect(m_processManager, &ProcessManager::setupComplete,
             this, &MainWindow::onSetupComplete);
+    // Connected once here: Qt::UniqueConnection does not dedupe lambdas, so
+    // connecting these per "Update Alts" run stacked a duplicate dialog each time.
+    connect(m_processManager, &ProcessManager::updateComplete,
+            this, [this](const QString &accountId, bool success) {
+        auto acct = m_accountManager->account(accountId);
+        QString name = acct.displayName.isEmpty() ? accountId : acct.displayName;
+        appendLog(QString("Update %1: %2").arg(name, success ? "OK" : "FAILED"));
+    });
+    connect(m_processManager, &ProcessManager::allUpdatesComplete,
+            this, [this]() {
+        appendLog("=== All alt updates complete ===");
+        QMessageBox::information(this, "Update Complete",
+            "All alt accounts have been updated.\n"
+            "You can now launch them normally.");
+    });
     connect(m_processManager, &ProcessManager::patchDetected,
             this, [this]() {
         // Delay slightly so the instance stopped state is fully processed
@@ -1297,21 +1312,6 @@ void MainWindow::onUpdateAlts()
     if (reply != QMessageBox::Yes) return;
 
     appendLog(QString("=== Updating %1 alt(s) ===").arg(altIds.size()));
-
-    connect(m_processManager, &ProcessManager::updateComplete,
-            this, [this](const QString &accountId, bool success) {
-        auto acct = m_accountManager->account(accountId);
-        QString name = acct.displayName.isEmpty() ? accountId : acct.displayName;
-        appendLog(QString("Update %1: %2").arg(name, success ? "OK" : "FAILED"));
-    }, Qt::UniqueConnection);
-
-    connect(m_processManager, &ProcessManager::allUpdatesComplete,
-            this, [this]() {
-        appendLog("=== All alt updates complete ===");
-        QMessageBox::information(this, "Update Complete",
-            "All alt accounts have been updated.\n"
-            "You can now launch them normally.");
-    }, Qt::UniqueConnection);
 
     m_processManager->updateAllAlts(altIds, m_basePrefix, m_gw2ExePath);
 }
