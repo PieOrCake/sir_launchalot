@@ -26,7 +26,7 @@ echo "Version: $VERSION"
 
 # Clean previous AppDir and AppImage
 rm -rf "$APPDIR"
-rm -f "$BUILD_DIR"/Sir_Launchalot*.AppImage
+rm -f "$BUILD_DIR"/Sir_Launchalot*.AppImage "$BUILD_DIR"/Sir_Launchalot*.AppImage.zsync
 mkdir -p "$BUILD_DIR" "$TOOLS_DIR"
 
 # Download linuxdeploy if not cached
@@ -111,6 +111,11 @@ EOF
 export DISABLE_COPYRIGHT_FILES_DEPLOYMENT=1
 export OUTPUT="$BUILD_DIR/Sir_Launchalot-${VERSION}-x86_64.AppImage"
 
+# Embed update info so AppImage managers (Gear Lever, AppImageUpdate) can find
+# new releases on their own. This also writes a .zsync next to the AppImage,
+# which must be uploaded to each GitHub release alongside it.
+export LDAI_UPDATE_INFORMATION="gh-releases-zsync|PieOrCake|sir_launchalot|latest|Sir_Launchalot-*-x86_64.AppImage.zsync"
+
 echo "Creating AppImage..."
 
 # Build linuxdeploy --library args for all manually-deployed plugin .so files
@@ -128,6 +133,10 @@ cp "$APPDIR/usr/share/icons/hicolor/256x256/apps/sir-launchalot.png" "$APPDIR/si
     --desktop-file "$APPDIR/usr/share/applications/sir-launchalot.desktop" \
     --icon-file "$APPDIR/usr/share/icons/hicolor/scalable/apps/sir-launchalot.svg" \
     --output appimage
+
+# appimagetool writes the .zsync into the current directory; keep it beside the AppImage
+ZSYNC_NAME="$(basename "$OUTPUT").zsync"
+[ -f "$PWD/$ZSYNC_NAME" ] && [ "$PWD" != "$BUILD_DIR" ] && mv -f "$PWD/$ZSYNC_NAME" "$BUILD_DIR/"
 
 echo ""
 echo "=== AppImage created: $OUTPUT ==="
