@@ -98,6 +98,16 @@ Plugins = plugins
 Libraries = lib
 EOF
 
+# Qt 6.12+ takes the app dir from the AppRun symlink (the AppDir root) rather
+# than the real binary, so it looks for qt.conf there too. Without this the
+# AppImage aborts with "Could not find the Qt platform plugin".
+cat > "$APPDIR/qt.conf" << 'EOF'
+[Paths]
+Prefix = usr
+Plugins = plugins
+Libraries = lib
+EOF
+
 export DISABLE_COPYRIGHT_FILES_DEPLOYMENT=1
 export OUTPUT="$BUILD_DIR/Sir_Launchalot-${VERSION}-x86_64.AppImage"
 
@@ -108,6 +118,9 @@ DEPLOY_LIBS=()
 while IFS= read -r -d '' sofile; do
     DEPLOY_LIBS+=(--deploy-deps-only "$sofile")
 done < <(find "$APPDIR_PLUGINS" -name '*.so' -print0)
+
+# appimagetool builds .DirIcon from a top-level PNG named after the desktop Icon=
+cp "$APPDIR/usr/share/icons/hicolor/256x256/apps/sir-launchalot.png" "$APPDIR/sir-launchalot.png"
 
 "$LINUXDEPLOY_EXTRACTED/AppRun" \
     --appdir "$APPDIR" \
