@@ -16,6 +16,7 @@ add_harness(proton)
 add_harness(account)
 add_harness(addon)
 add_harness(env)
+add_harness(vault)
 
 # Drives the real MainWindow, so it needs a config to load. It selects the
 # offscreen platform itself, so running it by hand behaves the same as ctest.

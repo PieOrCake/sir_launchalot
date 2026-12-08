@@ -43,6 +43,9 @@ public:
     AccountData cachedData(const QString &accountId) const;
     int pendingCount() const { return m_pendingCount.size(); }
 
+    // Parse a /v2/account/wizardsvault/{daily,weekly} response.
+    static VaultStatus parseVault(const QJsonObject &obj);
+
 signals:
     void dataReady(const QString &accountId);
     void fetchError(const QString &accountId, const QString &error);
@@ -51,7 +54,6 @@ private:
     void doGet(const QString &accountId, const QString &apiKey,
                const QString &endpoint, const QString &tag);
     void handleReply(QNetworkReply *reply);
-    VaultStatus parseVault(const QJsonObject &obj) const;
 
     QNetworkAccessManager *m_nam;
     QMap<QString, AccountData> m_cache;

@@ -12,7 +12,7 @@ BUILD="$ROOT/build-tests"
 cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON >/dev/null
 
 # The AppImage target is part of ALL, and packaging is not wanted here.
-TARGETS=(proton account addon env ui-context-menu)
+TARGETS=(proton account addon env vault ui-context-menu)
 make -C "$BUILD" -j"$(nproc)" "${TARGETS[@]}"
 
 echo

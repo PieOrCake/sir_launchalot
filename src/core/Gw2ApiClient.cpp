@@ -93,7 +93,12 @@ void Gw2ApiClient::handleReply(QNetworkReply *reply)
     }
 }
 
-Gw2ApiClient::VaultStatus Gw2ApiClient::parseVault(const QJsonObject &obj) const
+// The daily "Log In" objective. The API reports it as complete as soon as the
+// day starts, before the account has logged in, so it only counts once claimed
+// (issue #12).
+static constexpr int kLogInObjectiveId = 133;
+
+Gw2ApiClient::VaultStatus Gw2ApiClient::parseVault(const QJsonObject &obj)
 {
     VaultStatus vs;
     vs.metaCurrent = obj.value("meta_progress_current").toInt();
@@ -105,6 +110,11 @@ Gw2ApiClient::VaultStatus Gw2ApiClient::parseVault(const QJsonObject &obj) const
     vs.objectivesComplete = 0;
     for (const auto &val : objectives) {
         QJsonObject o = val.toObject();
+        if (o.value("id").toInt() == kLogInObjectiveId) {
+            if (o.value("claimed").toBool())
+                vs.objectivesComplete++;
+            continue;
+        }
         if (o.value("claimed").toBool() ||
             o.value("progress_current").toInt() >= o.value("progress_complete").toInt()) {
             vs.objectivesComplete++;
